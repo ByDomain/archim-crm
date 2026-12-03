@@ -2,6 +2,7 @@
   "name": "archim/crm",
   "description": "Customer relationship management over Party: interactions, consents, leads and opportunities",
   "type": "library",
+  "license": "Apache-2.0",
   "homepage": "https://github.com/ByDomain/ArchIM",
   "support": {
     "issues": "https://github.com/ByDomain/ArchIM/issues",

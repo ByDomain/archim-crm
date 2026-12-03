@@ -30,6 +30,10 @@ Party: CRM keeps no customer master data of its own and delegates writes of part
 - [`archim/crm-contract`][crm-contract]: the JSON Schemas of CRM's messages.
 - Decisions: [personal data in CRM][adr-0011], [commands to Party][adr-0012].
 
+## License
+
+Apache License 2.0: see the `LICENSE` file.
+
 [using-a-module]: https://github.com/ByDomain/ArchIM/blob/master/docs/knowledge-base/engineering/using-a-module.md
 [crm]: https://github.com/ByDomain/ArchIM/blob/master/docs/knowledge-base/target-model/contexts/crm.md
 [crm-contract]: https://github.com/ByDomain/ArchIM/tree/master/packages/crm-contract
