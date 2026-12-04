@@ -103,6 +103,27 @@ final class InteractionTest extends TestCase
         }
     }
 
+    #[Test]
+    public function an_amendment_is_with_parties_crm_knows_too(): void
+    {
+        $interactions = CrmTestSupport::interactions(CrmTestSupport::bootstrap($this->parties));
+        $interaction = InteractionId::random();
+        $interactions->record(new RecordInteraction($interaction, $this->client, Interactions::call($this->salesperson), new \DateTimeImmutable(self::AT)));
+
+        $this->assertRefused(fn() => $interactions->amend(new AmendInteraction($interaction, Interactions::call(PartyId::random()), new \DateTimeImmutable(self::AT))), 'is not known to CRM');
+    }
+
+    #[Test]
+    public function participants_are_kept_in_one_order_whatever_order_they_are_given_in(): void
+    {
+        $first = PartyId::ofString('11111111-1111-4111-8111-111111111111');
+        $second = PartyId::ofString('22222222-2222-4222-8222-222222222222');
+
+        $content = new InteractionContent(InteractionKind::of('call'), new \DateTimeImmutable('2026-11-30T14:05:00+00:00'), [new Participant($second, ParticipantRole::PARTICIPANT), new Participant($first, ParticipantRole::ORGANIZER)], 'Temat');
+
+        self::assertSame([(string) $first, (string) $second], array_map(static fn(Participant $participant): string => (string) $participant->party, $content->participants));
+    }
+
     private function assertRefused(callable $change, string $because): void
     {
         try {

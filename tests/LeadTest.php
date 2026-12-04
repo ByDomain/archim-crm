@@ -221,6 +221,60 @@ final class LeadTest extends TestCase
         ], $this->ecotone->getRecordedEvents(), 'each answer kept once; a refusal after the role was added changes nothing');
     }
 
+    #[Test]
+    public function a_captured_lead_is_disqualified_at_once_and_a_converted_one_never(): void
+    {
+        $captured = LeadId::random();
+        $this->leads->capture(Leads::capture($captured));
+        $this->ecotone->getRecordedEvents();
+
+        $this->leads->disqualify(new DisqualifyLead($captured, DisqualificationReason::of('no-budget'), new \DateTimeImmutable(Leads::AT)));
+
+        self::assertEquals([new Event\LeadDisqualified($captured, DisqualificationReason::of('no-budget'), new \DateTimeImmutable(Leads::AT))], array_values(array_filter($this->ecotone->getRecordedEvents(), static fn(object $event): bool => !$event instanceof PublicEventContract)));
+        $this->assertRefused(fn() => $this->leads->convertToKnownParty(new ConvertLeadToKnownParty($captured, PartyId::random(), Leads::proposed(), new \DateTimeImmutable(Leads::AT))), 'only a qualified lead is converted', 'a disqualified lead to a known party');
+
+        $converting = LeadId::random();
+        Leads::qualified($this->leads, $converting);
+        $this->leads->convert(Leads::convert($converting));
+        $this->assertRefused(fn() => $this->leads->disqualify(new DisqualifyLead($converting, DisqualificationReason::of('no-budget'), new \DateTimeImmutable(Leads::AT))), 'is converting: it is not disqualified', 'disqualified while converting');
+    }
+
+    #[Test]
+    public function a_refusal_by_party_is_kept_with_its_reason_and_an_unknown_answer_is_an_error(): void
+    {
+        $lead = LeadId::random();
+        Leads::qualified($this->leads, $lead);
+        $this->leads->convert(Leads::convert($lead));
+        $this->ecotone->getRecordedEvents();
+
+        Leads::answerRegistration($this->ecotone, $lead, 'refused', 'Unknown role name: king');
+        self::assertEquals([new Event\LeadConversionRefused($lead, 'Unknown role name: king')], array_values(array_filter($this->ecotone->getRecordedEvents(), static fn(object $event): bool => !$event instanceof PublicEventContract)));
+
+        $this->leads->convert(Leads::convert($lead));
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('Not an answer to a registration: postponed');
+        Leads::answerRegistration($this->ecotone, $lead, 'postponed');
+    }
+
+    #[Test]
+    public function a_lead_converted_into_a_party_crm_knows_has_no_data_of_its_own_left_to_erase(): void
+    {
+        $this->parties->knowOrganization($known = PartyId::random());
+        $toKnown = LeadId::random();
+        Leads::qualified($this->leads, $toKnown);
+        $this->leads->convertToKnownParty(new ConvertLeadToKnownParty($toKnown, $known, Leads::proposed(), new \DateTimeImmutable(Leads::AT)));
+        $registered = LeadId::random();
+        Leads::qualified($this->leads, $registered);
+        $this->leads->convert(Leads::convert($registered));
+        Leads::answerRegistration($this->ecotone, $registered, 'registered');
+        $this->ecotone->getRecordedEvents();
+
+        $this->leads->erasePersonalData(new EraseLeadPersonalData($toKnown, new \DateTimeImmutable(Leads::AT)));
+
+        self::assertSame([], $this->ecotone->getRecordedEvents(), 'erased when it was converted');
+        $this->assertRefused(fn() => $this->leads->erasePersonalData(new EraseLeadPersonalData($registered, new \DateTimeImmutable(Leads::AT))), 'is erased in Party', 'a lead registered in Party');
+    }
+
     /** @return list<array{service: string, routingKey: string, command: array<string, mixed>}> sent since last asked */
     private function sentToParty(): array
     {

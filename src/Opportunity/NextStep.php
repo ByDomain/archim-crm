@@ -21,7 +21,7 @@ final readonly class NextStep
         if ($erased) {
             Assertion::same($description, '', 'An erased next step has no description');
         } else {
-            Assertion::notBlank(trim($description), 'A next step is described');
+            Assertion::notBlank($description, 'A next step is described');
         }
         Assertion::maxLength($description, 255, 'A next step has at most 255 characters');
         CalendarDate::assertDate($dueOn, 'The day a next step is due');

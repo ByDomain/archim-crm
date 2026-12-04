@@ -6,7 +6,9 @@ namespace ArchIM\Crm;
 
 use ArchIM\Crm\Fixtures\InMemoryKnownInteractions;
 use ArchIM\Crm\Fixtures\InMemoryKnownParties;
+use ArchIM\Crm\Fixtures\Leads;
 use ArchIM\Crm\Fixtures\Opportunities;
+use ArchIM\Crm\Fixtures\RecordingDistributedBus;
 use ArchIM\Crm\Opportunity\ConfiguredPipeline;
 use ArchIM\Crm\Opportunity\LossReason;
 use ArchIM\Crm\Opportunity\NextStep;
@@ -170,6 +172,19 @@ final class OpportunityTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    #[Test]
+    public function an_unknown_answer_to_adding_the_client_role_is_an_error(): void
+    {
+        $ecotone = CrmTestSupport::bootstrap($this->parties, distributedBus: new RecordingDistributedBus());
+        $opportunities = CrmTestSupport::opportunities($ecotone);
+        $opportunities->open(Opportunities::open($this->client, $won = OpportunityId::random()));
+        $opportunities->win(new WinOpportunity($won, Money::of('100', 'PLN'), new \DateTimeImmutable(self::AT)));
+
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('Not an answer to adding a role: postponed');
+        Leads::answerClientRole($ecotone, $won, 'postponed');
     }
 
     private function assertRefused(callable $change, string $because, string $case): void

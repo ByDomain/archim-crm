@@ -60,4 +60,13 @@ final class LeadEventConvertersTest extends TestCase
         self::assertTrue($read->opportunity->title->erased);
         self::assertSame('12000', $read->opportunity->plan->expectedValue->value());
     }
+
+    #[Test]
+    public function a_stored_date_in_another_shape_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Not a stored date: 2026-11-26 09:00');
+
+        StoredValues::toDate('2026-11-26 09:00');
+    }
 }

@@ -28,7 +28,7 @@ final readonly class Prospect
     public static function person(string $firstName, string $lastName): self
     {
         foreach (['first name' => $firstName, 'last name' => $lastName] as $what => $value) {
-            Assertion::notBlank(trim($value), \sprintf('A prospect has a %s', $what));
+            Assertion::notBlank($value, \sprintf('A prospect has a %s', $what));
             Assertion::maxLength($value, self::MAX_LENGTH, \sprintf('The %s of a prospect is at most %d characters', $what, self::MAX_LENGTH));
         }
 
@@ -37,7 +37,7 @@ final readonly class Prospect
 
     public static function organization(string $name): self
     {
-        Assertion::notBlank(trim($name), 'A prospect has a name');
+        Assertion::notBlank($name, 'A prospect has a name');
         Assertion::maxLength($name, self::MAX_LENGTH, \sprintf('The name of a prospect is at most %d characters', self::MAX_LENGTH));
 
         return new self(self::ORGANIZATION, name: $name);

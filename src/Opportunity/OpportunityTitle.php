@@ -19,7 +19,7 @@ final readonly class OpportunityTitle
         if ($erased) {
             Assertion::same($title, '', 'An erased title is empty');
         } else {
-            Assertion::notBlank(trim($title), 'An opportunity has a title');
+            Assertion::notBlank($title, 'An opportunity has a title');
         }
         Assertion::maxLength($title, 255, 'A title has at most 255 characters');
     }

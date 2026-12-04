@@ -30,7 +30,7 @@ final readonly class InteractionContent
         if ($erased) {
             Assertion::same([$subject, $notes], ['', ''], 'An erased interaction has no subject or notes');
         } else {
-            Assertion::notBlank(trim($subject), 'An interaction has a subject');
+            Assertion::notBlank($subject, 'An interaction has a subject');
         }
         Assertion::maxLength($subject, 255, 'A subject has at most 255 characters');
         $parties = array_map(static fn(Participant $participant): string => (string) $participant->party, $participants);
