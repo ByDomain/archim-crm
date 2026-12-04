@@ -101,11 +101,11 @@ final class ValuesTest extends TestCase
     #[Test]
     public function texts_may_be_as_long_as_their_limits(): void
     {
-        self::assertSame(1000, mb_strlen(new ConsentSource(SourceKind::of('web-form'), self::text(1000))->detail));
-        self::assertSame(255, mb_strlen(Interactions::call(subject: self::text(255))->subject));
-        self::assertSame(255, mb_strlen(new NextStep(self::text(255), new \DateTimeImmutable(self::DAY))->description));
-        self::assertSame(255, mb_strlen(new OpportunityTitle(self::text(255))->title));
-        self::assertSame(200, mb_strlen((string) Prospect::person(self::text(200), self::text(200))->lastName));
+        self::assertSame(self::text(1000), new ConsentSource(SourceKind::of('web-form'), self::text(1000))->detail);
+        self::assertSame(self::text(255), Interactions::call(subject: self::text(255))->subject);
+        self::assertSame(self::text(255), new NextStep(self::text(255), new \DateTimeImmutable(self::DAY))->description);
+        self::assertSame(self::text(255), new OpportunityTitle(self::text(255))->title);
+        self::assertSame(self::text(200), (string) Prospect::person(self::text(200), self::text(200))->lastName);
     }
 
     /** @return iterable<string, array{\Closure(): mixed, string}> */
