@@ -24,6 +24,7 @@ use ArchIM\Crm\PublishedLanguage\ConsentGateway;
 use ArchIM\Crm\PublishedLanguage\InteractionGateway;
 use ArchIM\Crm\PublishedLanguage\LeadGateway;
 use ArchIM\Crm\PublishedLanguage\OpportunityGateway;
+use ArchIM\Messaging\ModuleAddresses;
 use ArchIM\PersonalData\InMemoryPersonalDataKeys;
 use ArchIM\PersonalData\PersonalDataKeys;
 use Ecotone\Lite\EcotoneLite;
@@ -44,8 +45,9 @@ final class CrmTestSupport
         InMemoryKnownInteractions $interactions = new InMemoryKnownInteractions(),
         RecordingDistributedBus $distributedBus = new RecordingDistributedBus(),
         InMemoryPersonalDataKeys $keys = new InMemoryPersonalDataKeys(),
+        ModuleAddresses $addresses = new ModuleAddresses(),
     ): FlowTestSupport {
-        $services = [new CrmPublicEventTranslator(), new InteractionIdConverter(), new ConsentIdConverter(), new OpportunityIdConverter(), new LeadIdConverter(), new LeadConversion(), new LeadPersonalData(), new PartyCommandsSender()];
+        $services = [new CrmPublicEventTranslator(), new InteractionIdConverter(), new ConsentIdConverter(), new OpportunityIdConverter(), new LeadIdConverter(), new LeadConversion(), new LeadPersonalData(), new PartyCommandsSender($addresses)];
 
         return EcotoneLite::bootstrapFlowTesting(
             classesToResolve: [Interaction::class, InteractionGateway::class, Consent::class, ConsentGateway::class, Opportunity::class, OpportunityGateway::class, Lead::class, LeadGateway::class, ...array_map(get_class(...), $services)],

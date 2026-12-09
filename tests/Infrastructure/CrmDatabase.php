@@ -47,7 +47,7 @@ use ArchIM\Messaging\Outbox\PublicEventOutbox;
 use ArchIM\Messaging\Recoverability\ErrorHandlingConfig;
 use ArchIM\Messaging\Republication\PublicEventRepublication;
 use ArchIM\Messaging\Republication\RepublicationGateway;
-use ArchIM\Messaging\Republication\RepublishableHistory;
+use ArchIM\Messaging\Republication\RepublishableHistories;
 use ArchIM\Messaging\Republication\RepublishedPublicEventReceiver;
 use ArchIM\PersonalData\PersonalDataKeys;
 use Doctrine\DBAL\Connection;
@@ -158,7 +158,7 @@ final class CrmDatabase
                 KnownInteractions::class => new TimelineInteractions($connectionFactory),
                 Pipeline::class => Opportunities::pipeline(),
                 PersonalDataKeys::class => $keys,
-                RepublishableHistory::class => CrmHistory::republishable(),
+                RepublishableHistories::class => new RepublishableHistories(CrmHistory::republishable()),
                 DbalConnectionFactory::class => $connectionFactory,
                 DistributedBus::class => $distributedBus,
             ],

@@ -18,6 +18,7 @@ use ArchIM\Crm\PublishedLanguage\Command\WinOpportunity;
 use ArchIM\Crm\PublishedLanguage\LeadId;
 use ArchIM\Crm\PublishedLanguage\OpportunityId;
 use ArchIM\Crm\PublishedLanguage\PartyId;
+use ArchIM\Messaging\ModuleAddresses;
 use ArchIM\Quantity\Money\Money;
 use ArchIM\Testing\JsonSchemaContract;
 use Ecotone\Messaging\Endpoint\ExecutionPollingMetadata;
@@ -54,6 +55,21 @@ final class PartyCommandsContractTest extends TestCase
             self::assertSame(PartyCommandsSender::PARTY, $sent['service']);
             JsonSchemaContract::assertMatches(self::PARTY_SCHEMAS . $sent['routingKey'] . '.json', json_decode($sent['payload'], true, flags: \JSON_THROW_ON_ERROR));
         }
+    }
+
+    #[Test]
+    public function party_is_reached_and_answers_come_back_at_the_configured_addresses(): void
+    {
+        $addresses = new ModuleAddresses(['party' => 'master_data', 'crm' => 'sales']);
+        $ecotone = CrmTestSupport::bootstrap(distributedBus: $bus = new RecordingDistributedBus(), addresses: $addresses);
+        $leads = CrmTestSupport::leads($ecotone);
+        Leads::qualified($leads, $lead = LeadId::random());
+        $leads->convert(Leads::convert($lead));
+
+        $ecotone->run(CrmConfig::PARTY_COMMANDS, ExecutionPollingMetadata::createWithFinishWhenNoMessages()->withStopOnError(true));
+
+        self::assertSame(['master_data'], array_column($bus->sentCommands, 'service'));
+        self::assertSame('sales', json_decode($bus->sentCommands[0]['payload'], true, flags: \JSON_THROW_ON_ERROR)['replyTo']['service']);
     }
 
     #[Test]
