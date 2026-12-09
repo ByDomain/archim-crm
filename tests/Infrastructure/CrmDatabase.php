@@ -50,6 +50,7 @@ use ArchIM\Messaging\Republication\RepublicationGateway;
 use ArchIM\Messaging\Republication\RepublishableHistories;
 use ArchIM\Messaging\Republication\RepublishedPublicEventReceiver;
 use ArchIM\PersonalData\PersonalDataKeys;
+use ArchIM\Testing\ShortReceiveTimeout;
 use Doctrine\DBAL\Connection;
 use Ecotone\Dbal\Configuration\DbalConfiguration;
 use Ecotone\Dbal\DbalConnection;
@@ -138,14 +139,14 @@ final class CrmDatabase
             ->withEnvironment('test')
             ->withServiceName('crm')
             ->withSkippedModulePackageNames(ModulePackageList::allPackagesExcept([ModulePackageList::DBAL_PACKAGE, ModulePackageList::EVENT_SOURCING_PACKAGE, ModulePackageList::ASYNCHRONOUS_PACKAGE]))
-            ->withExtensionObjects([
+            ->withExtensionObjects(ShortReceiveTimeout::of([
                 DbalConfiguration::createWithDefaults()->withTransactionOnCommandBus(true),
                 EventSourcingConfiguration::createWithDefaults(),
                 ...($errorHandling
                     ? [...OutboxConfig::extensionObjects(RetryTemplateBuilder::fixedBackOff(1)), ...ErrorHandlingConfig::extensionObjects(RetryTemplateBuilder::fixedBackOff(1)->maxRetryAttempts(2))]
                     : OutboxConfig::extensionObjects()),
                 ...CrmConfig::extensionObjects(),
-            ]);
+            ]));
         if ($errorHandling) {
             $configuration = ErrorHandlingConfig::withDefaultErrorChannel($configuration);
         }
