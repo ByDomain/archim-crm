@@ -26,18 +26,19 @@ final class LeadEventConvertersTest extends TestCase
         $at = new \DateTimeImmutable(Leads::AT);
 
         foreach ([
-            [new Event\LeadCaptured($lead, $prospect, Prospect::person('Ewa', 'Nowak'), $at), 'Captured'],
+            [new Event\LeadCaptured($lead, $prospect, Prospect::person('Ewelina', 'Nowak'), $at), 'Captured'],
             [new Event\LeadCaptured($lead, $prospect, Prospect::organization('Nowak i Synowie'), $at), 'Captured'],
             [new Event\LeadQualified($lead, $at), 'Qualified'],
             [new Event\LeadDisqualified($lead, DisqualificationReason::of('no-budget'), $at), 'Disqualified'],
-            [new Event\LeadConversionRequested($lead, $prospect, Prospect::person('Ewa', 'Nowak'), Leads::proposed(), $at), 'ConversionRequested'],
+            [new Event\LeadConversionRequested($lead, $prospect, Prospect::person('Ewelina', 'Nowak'), Leads::proposed(), $at), 'ConversionRequested'],
             [new Event\LeadConverted($lead, $prospect, true, true, Leads::proposed(), $lead->opportunityItOpens(), $at), 'Converted'],
             [new Event\LeadConverted($lead, $known, false, false, Leads::proposed(step: null), $lead->opportunityItOpens(), $at), 'Converted'],
             [new Event\LeadConversionRefused($lead, 'Unknown role name: king'), 'ConversionRefused'],
             [new Event\LeadPersonalDataErased($lead, $prospect, $at), 'PersonalDataErased'],
         ] as [$event, $name]) {
             $stored = json_encode($converters->{'from' . $name}($event), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE);
-            foreach (['Ewa', 'Nowak', 'Długopisy', 'ofertę'] as $personal) {
+            // markers of at least five characters: a shorter one, such as "Ewa", turns up in random base64 now and then
+            foreach (['Ewelina', 'Nowak', 'Długopisy', 'ofertę'] as $personal) {
                 self::assertStringNotContainsString($personal, $stored, $name);
             }
             self::assertEquals($event, $converters->{'to' . $name}(json_decode($stored, true, flags: \JSON_THROW_ON_ERROR)), $name);
