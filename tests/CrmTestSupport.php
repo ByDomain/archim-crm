@@ -14,6 +14,7 @@ use ArchIM\Crm\Infrastructure\Converter\InteractionIdConverter;
 use ArchIM\Crm\Infrastructure\Converter\LeadIdConverter;
 use ArchIM\Crm\Infrastructure\Converter\OpportunityIdConverter;
 use ArchIM\Crm\Infrastructure\Distributed\PartyCommandsSender;
+use ArchIM\Crm\Infrastructure\PersonalData\CrmPersonalDataKeys;
 use ArchIM\Crm\Infrastructure\PersonalData\LeadPersonalData;
 use ArchIM\Crm\Infrastructure\PublicEvent\CrmPublicEventTranslator;
 use ArchIM\Crm\Interaction\KnownInteractions;
@@ -26,7 +27,6 @@ use ArchIM\Crm\PublishedLanguage\LeadGateway;
 use ArchIM\Crm\PublishedLanguage\OpportunityGateway;
 use ArchIM\Messaging\ModuleAddresses;
 use ArchIM\PersonalData\InMemoryPersonalDataKeys;
-use ArchIM\PersonalData\PersonalDataKeys;
 use Ecotone\Lite\EcotoneLite;
 use Ecotone\Lite\Test\FlowTestSupport;
 use Ecotone\Messaging\Config\ModulePackageList;
@@ -57,7 +57,7 @@ final class CrmTestSupport
                 KnownInteractions::class => $interactions,
                 Pipeline::class => Opportunities::pipeline(),
                 DistributedBus::class => $distributedBus,
-                PersonalDataKeys::class => $keys,
+                CrmPersonalDataKeys::SERVICE => $keys,
             ],
             configuration: ServiceConfiguration::createWithDefaults()
                 ->withEnvironment('test')

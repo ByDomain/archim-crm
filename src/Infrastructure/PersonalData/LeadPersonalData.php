@@ -18,13 +18,13 @@ use Ecotone\Modelling\Attribute\EventHandler;
 final class LeadPersonalData
 {
     #[EventHandler(listenTo: LeadPersonalDataErased::NAME, endpointId: 'crm.lead.forget_erased')]
-    public function erased(LeadPersonalDataErased $event, #[Reference] PersonalDataKeys $keys): void
+    public function erased(LeadPersonalDataErased $event, #[Reference(CrmPersonalDataKeys::SERVICE)] PersonalDataKeys $keys): void
     {
         $keys->forget($event->prospectId);
     }
 
     #[EventHandler(listenTo: LeadConverted::NAME, endpointId: 'crm.lead.forget_converted_to_known_party')]
-    public function convertedToKnownParty(LeadConverted $event, #[Reference] PersonalDataKeys $keys): void
+    public function convertedToKnownParty(LeadConverted $event, #[Reference(CrmPersonalDataKeys::SERVICE)] PersonalDataKeys $keys): void
     {
         if (!$event->registered) {
             $keys->forget($event->leadId->partyItBecomes());

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ArchIM\Crm\ReadModel;
 
+use ArchIM\Crm\PublishedLanguage\InteractionId;
 use ArchIM\Crm\PublishedLanguage\LeadId;
 use ArchIM\Crm\PublishedLanguage\OpportunityId;
 use ArchIM\Crm\PublishedLanguage\PartyId;
@@ -19,6 +20,7 @@ use Ecotone\Messaging\Attribute\Parameter\Payload;
 interface CrmQueriesGateway
 {
     public const string TIMELINE = 'crm.read.timeline';
+    public const string INTERACTION = 'crm.read.interaction';
     public const string CONSENT_IN_FORCE = 'crm.read.consent_in_force';
     public const string CONSENTS = 'crm.read.consents';
     public const string OPPORTUNITY = 'crm.read.opportunity';
@@ -31,6 +33,10 @@ interface CrmQueriesGateway
     /** @return list<TimelineEntry> latest first; retracted interactions are not on it */
     #[BusinessMethod(self::TIMELINE)]
     public function timeline(#[Payload] FindTimeline $query): array;
+
+    /** The interaction, retracted too, or null when none was recorded under its id. */
+    #[BusinessMethod(self::INTERACTION)]
+    public function interaction(#[Payload] InteractionId $interaction): ?InteractionRecord;
 
     /** The grant in force at the moment, or null when communication is not allowed. */
     #[BusinessMethod(self::CONSENT_IN_FORCE)]

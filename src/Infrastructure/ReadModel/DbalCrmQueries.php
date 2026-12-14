@@ -20,6 +20,7 @@ use ArchIM\Crm\ReadModel\FindTimeline;
 use ArchIM\Crm\ReadModel\Forecast;
 use ArchIM\Crm\ReadModel\ForecastAccuracy;
 use ArchIM\Crm\ReadModel\ForecastLine;
+use ArchIM\Crm\ReadModel\InteractionRecord;
 use ArchIM\Crm\ReadModel\LeadRecord;
 use ArchIM\Crm\ReadModel\MayCommunicate;
 use ArchIM\Crm\ReadModel\OpportunityRecord;
@@ -31,6 +32,7 @@ use Interop\Queue\ConnectionFactory;
 /** CRM's queries over its read models. */
 final readonly class DbalCrmQueries
 {
+    private const string INTERACTIONS = 'SELECT interaction_id, about, kind, occurred_at, participants, subject, notes, retracted FROM ' . TimelineProjection::TABLE;
     private const string LEADS = 'SELECT lead_id, kind, first_name, last_name, name, status, disqualification_reason, conversion_refusal, party_id, opportunity_id, captured_at, converted_at FROM ' . LeadsProjection::TABLE;
     private const string OPPORTUNITIES = 'SELECT opportunity_id, party_id, title, stage, probability, expected_amount, expected_currency, expected_close_on, next_step, next_step_due_on, status, actual_amount, loss_reason, client_role, client_role_refusal FROM ' . OpportunitiesProjection::TABLE;
     private const string GRANTS = 'SELECT consent_id, purpose, channel, legal_basis, valid_from, valid_until, ends_at, ended_by, source_kind, source_detail, given_at FROM ' . ConsentsProjection::TABLE;
@@ -42,7 +44,7 @@ final readonly class DbalCrmQueries
     public function timeline(FindTimeline $query): array
     {
         $rows = $this->connection()->fetchAllAssociative(
-            'SELECT interaction_id, about, kind, occurred_at, participants, subject, notes FROM ' . TimelineProjection::TABLE . '
+            self::INTERACTIONS . '
              WHERE NOT retracted
                AND (about = :party OR participants @> jsonb_build_array(jsonb_build_object(\'party\', CAST(:party AS text))))
                AND (CAST(:before AS timestamptz) IS NULL OR occurred_at < CAST(:before AS timestamptz))
@@ -51,15 +53,15 @@ final readonly class DbalCrmQueries
             ['party' => (string) $query->party, 'before' => $query->before === null ? null : StoredValues::date($query->before)],
         );
 
-        return array_map(static fn(array $row): TimelineEntry => new TimelineEntry(
-            InteractionId::ofString($row['interaction_id']),
-            PartyId::ofString($row['about']),
-            $row['kind'],
-            new \DateTimeImmutable($row['occurred_at'])->setTimezone(new \DateTimeZone('UTC')),
-            json_decode($row['participants'], true, flags: \JSON_THROW_ON_ERROR),
-            $row['subject'],
-            $row['notes'],
-        ), $rows);
+        return array_map(self::timelineEntry(...), $rows);
+    }
+
+    #[QueryHandler(CrmQueriesGateway::INTERACTION)]
+    public function interaction(InteractionId $interaction): ?InteractionRecord
+    {
+        $row = $this->connection()->fetchAssociative(self::INTERACTIONS . ' WHERE interaction_id = :interaction', ['interaction' => (string) $interaction]);
+
+        return $row === false ? null : new InteractionRecord(self::timelineEntry($row), (bool) $row['retracted']);
     }
 
     #[QueryHandler(CrmQueriesGateway::CONSENT_IN_FORCE)]
@@ -243,6 +245,20 @@ final readonly class DbalCrmQueries
     private static function utc(string $moment): \DateTimeImmutable
     {
         return new \DateTimeImmutable($moment)->setTimezone(new \DateTimeZone('UTC'));
+    }
+
+    /** @param array<string, mixed> $row */
+    private static function timelineEntry(array $row): TimelineEntry
+    {
+        return new TimelineEntry(
+            InteractionId::ofString($row['interaction_id']),
+            PartyId::ofString($row['about']),
+            $row['kind'],
+            new \DateTimeImmutable($row['occurred_at'])->setTimezone(new \DateTimeZone('UTC')),
+            json_decode($row['participants'], true, flags: \JSON_THROW_ON_ERROR),
+            $row['subject'],
+            $row['notes'],
+        );
     }
 
     private function connection(): Connection

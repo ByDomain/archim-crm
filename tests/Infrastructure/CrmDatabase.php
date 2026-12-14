@@ -49,7 +49,6 @@ use ArchIM\Messaging\Republication\PublicEventRepublication;
 use ArchIM\Messaging\Republication\RepublicationGateway;
 use ArchIM\Messaging\Republication\RepublishableHistories;
 use ArchIM\Messaging\Republication\RepublishedPublicEventReceiver;
-use ArchIM\PersonalData\PersonalDataKeys;
 use ArchIM\Testing\ShortReceiveTimeout;
 use Doctrine\DBAL\Connection;
 use Ecotone\Dbal\Configuration\DbalConfiguration;
@@ -158,7 +157,7 @@ final class CrmDatabase
                 KnownParties::class => $parties,
                 KnownInteractions::class => new TimelineInteractions($connectionFactory),
                 Pipeline::class => Opportunities::pipeline(),
-                PersonalDataKeys::class => $keys,
+                CrmPersonalDataKeys::SERVICE => $keys,
                 RepublishableHistories::class => new RepublishableHistories(CrmHistory::republishable()),
                 DbalConnectionFactory::class => $connectionFactory,
                 DistributedBus::class => $distributedBus,
@@ -169,10 +168,10 @@ final class CrmDatabase
         );
     }
 
-    /** What the module's migration will do: the tables commands and erasures read before their events arrive. */
+    /** What the module's migration does (`CrmAssembly::schemaSql()`): the tables read before their events arrive. */
     public static function migrate(): void
     {
-        foreach ([...CrmPersonalDataKeys::schemaSql(), ...CrmParties::schemaSql(), ...TimelineProjection::schemaSql(), ...ConsentsProjection::schemaSql(), ...OpportunitiesProjection::schemaSql(), ...LeadsProjection::schemaSql()] as $statement) {
+        foreach (new CrmAssembly()->schemaSql() as $statement) {
             self::connection()->executeStatement($statement);
         }
     }

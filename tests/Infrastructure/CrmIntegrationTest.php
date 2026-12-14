@@ -71,6 +71,28 @@ final class CrmIntegrationTest extends TestCase
         self::assertSame([(string) $first], array_map(static fn(TimelineEntry $entry): string => (string) $entry->interactionId, $ecotone->getGateway(CrmQueriesGateway::class)->timeline(new FindTimeline($client, 10, new \DateTimeImmutable('2026-11-30T00:00:00+00:00')))), 'before a moment');
     }
 
+    /** One interaction by its id, as it is now: amended, or retracted and still told as such. */
+    #[Test]
+    public function an_interaction_is_read_by_its_id_retracted_too(): void
+    {
+        $ecotone = CrmDatabase::bootstrap();
+        [$client, $salesperson] = $this->registered($ecotone, 2);
+        $interactions = $ecotone->getGateway(InteractionGateway::class);
+        $queries = $ecotone->getGateway(CrmQueriesGateway::class);
+        $kept = $this->record($ecotone, $client, $salesperson, '2026-11-28T10:00:00+00:00');
+        $mistake = $this->record($ecotone, $client, null, '2026-11-29T10:00:00+00:00');
+        $interactions->amend(new AmendInteraction($kept, Interactions::call($salesperson, subject: 'Wycena wysłana', at: '2026-11-28T10:00:00+00:00', kind: 'email'), new \DateTimeImmutable(self::AT)));
+        $interactions->retract(new RetractInteraction($mistake, new \DateTimeImmutable(self::AT)));
+
+        $read = $queries->interaction($kept);
+        self::assertNotNull($read);
+        self::assertFalse($read->retracted);
+        // participants as stored: each a party and its role, whatever the order of the keys
+        self::assertEquals([(string) $kept, (string) $client, 'email', 'Wycena wysłana', [['party' => (string) $salesperson, 'role' => 'organizer']]], [(string) $read->interaction->interactionId, (string) $read->interaction->about, $read->interaction->kind, $read->interaction->subject, $read->interaction->participants]);
+        self::assertTrue($queries->interaction($mistake)?->retracted, 'retracted, and still read');
+        self::assertNull($queries->interaction(InteractionId::random()), 'none under another id');
+    }
+
     #[Test]
     public function an_interaction_with_a_party_crm_has_not_heard_of_is_refused_until_its_registration_arrives(): void
     {

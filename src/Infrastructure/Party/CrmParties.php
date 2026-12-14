@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ArchIM\Crm\Infrastructure\Party;
 
 use ArchIM\Crm\Infrastructure\Config\CrmConfig;
+use ArchIM\Crm\Infrastructure\PersonalData\CrmPersonalDataKeys;
 use ArchIM\Crm\Infrastructure\ReadModel\ConsentsProjection;
 use ArchIM\Crm\Infrastructure\ReadModel\LeadsProjection;
 use ArchIM\Crm\Infrastructure\ReadModel\OpportunitiesProjection;
@@ -70,7 +71,7 @@ final readonly class CrmParties implements KnownParties
     #[Deduplicated(MessageHeaders::PUBLIC_EVENT_ID, trackingName: 'crm.party.personal_data_erased')]
     #[Asynchronous(CrmConfig::PARTY_EVENTS)]
     #[EventHandler(listenTo: self::PERSONAL_DATA_ERASED, endpointId: 'crm.party.personal_data_erased')]
-    public function whenPersonalDataErased(array $payload, #[Reference] PersonalDataKeys $keys): void
+    public function whenPersonalDataErased(array $payload, #[Reference(CrmPersonalDataKeys::SERVICE)] PersonalDataKeys $keys): void
     {
         $party = PartyId::ofString($payload['id']);
         $erasedNow = $this->connection()->fetchOne(
