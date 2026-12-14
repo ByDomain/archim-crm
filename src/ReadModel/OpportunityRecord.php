@@ -31,6 +31,7 @@ final readonly class OpportunityRecord
         public ?string $nextStepDueOn,
         public string $status,
         public ?string $actualAmount,
+        public ?string $actualCurrency,
         public ?string $lossReason,
         public array $interactions,
         public ?string $clientRole = null,

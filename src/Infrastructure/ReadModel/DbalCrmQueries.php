@@ -34,7 +34,7 @@ final readonly class DbalCrmQueries
 {
     private const string INTERACTIONS = 'SELECT interaction_id, about, kind, occurred_at, participants, subject, notes, retracted FROM ' . TimelineProjection::TABLE;
     private const string LEADS = 'SELECT lead_id, kind, first_name, last_name, name, status, disqualification_reason, conversion_refusal, party_id, opportunity_id, captured_at, converted_at FROM ' . LeadsProjection::TABLE;
-    private const string OPPORTUNITIES = 'SELECT opportunity_id, party_id, title, stage, probability, expected_amount, expected_currency, expected_close_on, next_step, next_step_due_on, status, actual_amount, loss_reason, client_role, client_role_refusal FROM ' . OpportunitiesProjection::TABLE;
+    private const string OPPORTUNITIES = 'SELECT opportunity_id, party_id, title, stage, probability, expected_amount, expected_currency, expected_close_on, next_step, next_step_due_on, status, actual_amount, actual_currency, loss_reason, client_role, client_role_refusal FROM ' . OpportunitiesProjection::TABLE;
     private const string GRANTS = 'SELECT consent_id, purpose, channel, legal_basis, valid_from, valid_until, ends_at, ended_by, source_kind, source_detail, given_at FROM ' . ConsentsProjection::TABLE;
 
     public function __construct(private ConnectionFactory $connectionFactory) {}
@@ -171,7 +171,6 @@ final readonly class DbalCrmQueries
     }
 
     /** @param array<string, mixed> $row */
-    /** @param array<string, mixed> $row */
     private static function leadOf(array $row): LeadRecord
     {
         return new LeadRecord(
@@ -190,6 +189,7 @@ final readonly class DbalCrmQueries
         );
     }
 
+    /** @param array<string, mixed> $row */
     private function opportunityOf(array $row): OpportunityRecord
     {
         return new OpportunityRecord(
@@ -205,6 +205,7 @@ final readonly class DbalCrmQueries
             $row['next_step_due_on'],
             $row['status'],
             $row['actual_amount'] === null ? null : self::decimal($row['actual_amount']),
+            $row['actual_currency'],
             $row['loss_reason'],
             $this->connection()->fetchFirstColumn('SELECT l.interaction_id FROM ' . OpportunitiesProjection::INTERACTIONS . ' l JOIN ' . TimelineProjection::TABLE . ' t ON t.interaction_id = l.interaction_id
              WHERE l.opportunity_id = :opportunity AND NOT t.retracted ORDER BY l.linked_at, l.interaction_id', ['opportunity' => $row['opportunity_id']]),

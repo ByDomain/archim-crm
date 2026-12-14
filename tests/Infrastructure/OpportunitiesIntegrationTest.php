@@ -113,6 +113,19 @@ final class OpportunitiesIntegrationTest extends TestCase
         ], array_map(static fn(ForecastAccuracy $line): array => [(string) $line->opportunityId, $line->firstAmount, $line->firstCloseOn, $line->lastAmount, $line->lastCloseOn, $line->revisions, $line->status, $line->actualAmount], $accuracy));
     }
 
+    /** What it was won for is read in its own currency, which need not be the plan's. */
+    #[Test]
+    public function an_opportunity_won_is_read_with_the_value_it_was_won_for(): void
+    {
+        $client = $this->registered(CrmParties::ORGANIZATION_REGISTERED);
+        $this->opportunities->open(Opportunities::open($client, $id = OpportunityId::random(), plan: Opportunities::plan(amount: '12000', closeOn: '2027-03-31')));
+        $this->opportunities->win(new WinOpportunity($id, Money::of('3100.50', 'EUR'), new \DateTimeImmutable('2027-04-20T09:00:00+00:00')));
+
+        $record = $this->queries()->opportunity($id);
+
+        self::assertSame(['won', '3100.5', 'EUR', 'PLN'], [$record?->status, $record?->actualAmount, $record?->actualCurrency, $record?->expectedCurrency]);
+    }
+
     #[Test]
     public function an_opportunity_is_carried_out_through_interactions_recorded_with_its_party(): void
     {
