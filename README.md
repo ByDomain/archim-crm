@@ -34,7 +34,7 @@ Party: CRM keeps no customer master data of its own and delegates writes of part
 
 Apache License 2.0: see the `LICENSE` file.
 
-[using-a-module]: https://github.com/ByDomain/ArchIM/blob/master/docs/knowledge-base/engineering/using-a-module.md
+[using-a-module]: https://github.com/ByDomain/ArchIM/blob/master/docs/guides/using-a-module.md
 [crm]: https://github.com/ByDomain/ArchIM/blob/master/docs/knowledge-base/target-model/contexts/crm.md
 [crm-contract]: https://github.com/ByDomain/ArchIM/tree/master/packages/crm-contract
 [adr-0011]: https://github.com/ByDomain/ArchIM/blob/master/docs/adr/0011-personal-data-in-crm-by-crypto-shredding.md
